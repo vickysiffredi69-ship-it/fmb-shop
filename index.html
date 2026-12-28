@@ -9,6 +9,7 @@
 <title>fmb.shop — Faridpur Mishtanna Bhandar</title>
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;background:#eaeded;color:#0f1111;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 button,input,select,textarea{font:inherit}
@@ -257,9 +258,9 @@ footer{margin-top:24px}
       <input id="searchInput" aria-label="Search FMB Shop" placeholder="Search FMB Shop — rasgulla, kaju katli, mishti doi…">
       <button type="submit" aria-label="Search">⌕</button>
     </form>
-    <button class="hbtn" id="accountBtn"><small id="helloLine">Hello, sign in</small><b>Account &amp; Lists ▾</b></button>
+    <button class="hbtn" id="accountBtn"><small id="helloLine">Hello</small><b>Account &amp; Lists ▾</b></button>
     <button class="hbtn" id="wishBtn"><small>Your</small><b id="wishLine">Wishlist</b></button>
-    <button class="hbtn" id="ordersBtn"><small>Returns</small><b>&amp; Orders</b></button>
+    <button class="hbtn" id="ordersBtn" hidden><small>Owner</small><b>Customer Orders</b></button>
     <button class="hbtn cartbtn" id="cartBtn" aria-label="Open cart">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="20" r="1.6" fill="currentColor" stroke="none"/><circle cx="17" cy="20" r="1.6" fill="currentColor" stroke="none"/><path d="M2 3h3l2.6 12.5a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/></svg>
       <span class="count" id="cartCount">0</span><b>Cart</b>
@@ -277,10 +278,10 @@ footer{margin-top:24px}
       <div><h3>Get to Know FMB</h3><p>Faridpur Mishtanna Bhandar</p><p>Sonai Road, Silchar, Assam</p><p>Fresh mithai, made daily</p></div>
       <div><h3>Shop With Us</h3><span id="footCats"></span></div>
       <div><h3>Your Account</h3>
-        <button data-go="orders">Your Orders</button>
+        <button data-go="orders" id="footOrders" hidden>Customer Orders</button>
         <button data-go="wishlist">Your Wishlist</button>
         <button id="footCart">Your Cart</button>
-        <button id="footAccount">Sign In</button>
+        <button id="footAccount">Your Account</button>
       </div>
       <div><h3>Delivery</h3><p>Same-day in Silchar</p><p>Free over ₹499</p><p>Cash / UPI on delivery</p></div>
     </div>
@@ -323,6 +324,7 @@ var products=[
 var state={owner:false,view:"home",query:"",category:"All",sort:"featured",cart:{},wishlist:[],orders:[],placed:null,profile:null,nextId:12,nextOrder:1,confirmDelete:null,mgrMsg:"",editId:null};
 var app=document.getElementById("app"),overlay=document.getElementById("overlay");
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function orderNo(id){return "FMB-"+String(id).padStart(5,"0")}
 function inr(n){return "₹"+Number(n).toLocaleString("en-IN")}
 var UPI_ID="faridpurmistannabhandar@axl",UPI_NAME="Faridpur Mishtanna Bhandar";
 function upiQuery(amount,note,ref){return "pa="+UPI_ID+"&pn="+encodeURIComponent(UPI_NAME)+"&am="+Number(amount).toFixed(2)+"&cu=INR&tn="+encodeURIComponent(note||"FMB Shop Order")+(ref?"&tr="+encodeURIComponent(ref):"")}
@@ -360,8 +362,10 @@ function syncHeader(){
  document.getElementById("cartCount").textContent=cartCount();
  var mc=document.getElementById("mCartCount");mc.textContent=cartCount();mc.hidden=cartCount()===0;
  document.getElementById("wishLine").textContent="Wishlist"+(state.wishlist.length?" ("+state.wishlist.length+")":"");
- document.getElementById("helloLine").textContent="Hello, "+(state.profile?state.profile.name.split(" ")[0]:"sign in");
- document.getElementById("footAccount").textContent=state.profile?"Your Account":"Sign In";
+ document.getElementById("helloLine").textContent="Hello"+(state.profile?", "+state.profile.name.split(" ")[0]:"");
+ document.getElementById("ordersBtn").hidden=!state.owner;
+ var fo=document.getElementById("footOrders");if(fo)fo.hidden=!state.owner;
+ document.getElementById("footAccount").textContent="Your Account";
  document.getElementById("mHome").className=state.view==="home"?"on":"";
  var sel=document.getElementById("searchCat");
  sel.innerHTML=categories().map(function(c){return '<option value="'+esc(c)+'"'+(state.category===c?" selected":"")+">"+esc(c)+"</option>"}).join("");
@@ -369,7 +373,7 @@ function syncHeader(){
   '<button data-cat="All"><b>☰ All</b></button><button id="navDeals">Today\'s Deals</button>'+
   categories().slice(1).map(function(c){return '<button data-cat="'+esc(c)+'">'+esc(c)+"</button>"}).join("")+
   '<span class="fresh">Fresh mithai daily · Sonai Road, Silchar</span>'+
-  (state.owner?'<button data-go="listing"><b>Sell on FMB</b></button><button data-go="manager" style="color:#febd69"><b>⚙ Shop Manager</b></button>':'');
+  (state.owner?'<button data-go="orders" style="color:#febd69"><b>Customer Orders</b></button><button data-go="listing"><b>Sell on FMB</b></button><button data-go="manager" style="color:#febd69"><b>⚙ Shop Manager</b></button>':'');
  document.getElementById("footCats").innerHTML=categories().slice(1,5).map(function(c){return '<button data-cat="'+esc(c)+'">'+esc(c)+"</button>"}).join("");
  bindNav();
 }
@@ -459,29 +463,32 @@ function wishlistHTML(){
 }
 function ordersHTML(){
  var placed=state.placed;
- var head='<main class="page"><h1>Your Orders</h1>';
+ var head='<main class="page"><h1>'+(state.owner?"Customer Orders":"Order Confirmation")+'</h1>'+(state.owner?'<p class="muted" style="font-size:14px">Owner only — every customer order, newest first, with 5-digit serial number.</p>':"");
  if(placed){
-  head+='<div class="placed" role="status"><h2>✓ Order placed, thank you!</h2><p>Order <b>#FMB-'+placed.id+"</b> · "+inr(placed.total)+" · "+esc(placed.payment)+". FMB will call <b>"+esc(placed.phone)+"</b> to confirm your delivery.</p><ul>"+
+  head+='<div class="placed" role="status"><h2>✓ Order placed, thank you!</h2><p>Order <b>#'+orderNo(placed.id)+"</b> · "+inr(placed.total)+" · "+esc(placed.payment)+". FMB will call <b>"+esc(placed.phone)+"</b> to confirm your delivery.</p><ul>"+
    placed.items.map(function(it){return "<li>"+esc(it.name)+" ("+esc(it.unit)+") × "+it.qty+" — "+inr(it.price*it.qty)+"</li>"}).join("")+"</ul>"+
-   (/UPI/.test(placed.payment)?upiAnchor(placed.total,"FMB Order FMB-"+placed.id,"FMB"+placed.id,"Pay "+inr(placed.total)+" with UPI App")+
+   (/UPI/.test(placed.payment)?upiAnchor(placed.total,"FMB Order "+orderNo(placed.id),orderNo(placed.id).replace("-",""),"Pay "+inr(placed.total)+" with UPI App")+
     '<div class="upirow">'+
-    '<a class="upiapp" href="'+hrefAttr(upiAppLink("gpay",placed.total,"FMB Order FMB-"+placed.id,"FMB"+placed.id))+'">Google Pay</a>'+
-    '<a class="upiapp" href="'+hrefAttr(upiAppLink("phonepe",placed.total,"FMB Order FMB-"+placed.id,"FMB"+placed.id))+'">PhonePe</a>'+
-    '<a class="upiapp" href="'+hrefAttr(upiAppLink("paytm",placed.total,"FMB Order FMB-"+placed.id,"FMB"+placed.id))+'">Paytm</a>'+
-    '<a class="upiapp" href="'+hrefAttr(upiLink(placed.total,"FMB Order FMB-"+placed.id,"FMB"+placed.id))+'">BHIM UPI</a></div>'+
+    '<a class="upiapp" href="'+hrefAttr(upiAppLink("gpay",placed.total,"FMB Order "+orderNo(placed.id),orderNo(placed.id).replace("-","")))+'">Google Pay</a>'+
+    '<a class="upiapp" href="'+hrefAttr(upiAppLink("phonepe",placed.total,"FMB Order "+orderNo(placed.id),orderNo(placed.id).replace("-","")))+'">PhonePe</a>'+
+    '<a class="upiapp" href="'+hrefAttr(upiAppLink("paytm",placed.total,"FMB Order "+orderNo(placed.id),orderNo(placed.id).replace("-","")))+'">Paytm</a>'+
+    '<a class="upiapp" href="'+hrefAttr(upiLink(placed.total,"FMB Order "+orderNo(placed.id),orderNo(placed.id).replace("-","")))+'">BHIM UPI</a></div>'+
     '<div class="upiid"><span>UPI ID:</span><code>'+UPI_ID+'</code><button type="button" class="pillbtn" data-copy-upi>Copy</button></div>':"")+
    "</div>";
  }
- if(!state.orders.length&&!placed){
-  head+='<div class="empty" style="margin:16px 0"><h2>No orders yet</h2><p class="muted">Place an order and it will show here.</p><button class="btn" data-go="home">Shop sweets</button></div>';
+ if(state.owner&&!state.orders.length&&!placed){
+  head+='<div class="empty" style="margin:16px 0"><h2>No customer orders yet</h2><p class="muted">New customer orders will show here with serial numbers FMB-00001, FMB-00002…</p><button class="btn" data-go="home">Shop sweets</button></div>';
  }
- head+=state.orders.map(function(o){
-  return '<article class="order"><div class="orderhead"><span>ORDER PLACED<br><b>'+esc(new Date(o.createdAt).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))+'</b></span><span>TOTAL<br><b>'+inr(o.total)+'</b></span><span>SHIP TO<br><b class="ship">'+esc(o.customerName)+'</b></span><span style="margin-left:auto;text-align:right">ORDER #<br><b>FMB-'+o.id+"</b></span></div>"+
+ if(!state.owner&&!placed){
+  head+='<div class="empty" style="margin:16px 0"><h2>Fresh sweets, delivered home</h2><button class="btn" data-go="home">Shop sweets</button></div>';
+ }
+ head+=(state.owner?state.orders:[]).map(function(o,idx){
+  return '<article class="order"><div class="orderhead"><span>SERIAL NO.<br><b>'+(idx+1)+'</b></span><span>ORDER PLACED<br><b>'+esc(new Date(o.createdAt).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))+'</b></span><span>TOTAL<br><b>'+inr(o.total)+'</b></span><span>SHIP TO<br><b class="ship">'+esc(o.customerName)+'</b></span><span style="margin-left:auto;text-align:right">ORDER #<br><b>'+orderNo(o.id)+"</b></span></div>"+
   '<div class="orderbody"><p class="status">'+esc(o.status)+"</p><ul>"+
   o.items.map(function(it){return "<li>"+esc(it.name)+' <span class="muted">('+esc(it.unit)+") × "+it.qty+"</span> — "+inr(it.price*it.qty)+"</li>"}).join("")+
   '</ul><p class="muted">'+esc(o.phone)+" · "+esc(o.address)+" · "+esc(o.payment)+"</p>"+
-  (/UPI/.test(o.payment)&&o.status!=="Delivered"&&o.status!=="Cancelled"?upiAnchor(o.total,"FMB Order FMB-"+o.id,"FMB"+o.id,"Pay "+inr(o.total)+" via UPI",true):"")+
-  '<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-top:10px">Update status <select data-status="'+o.id+'" aria-label="Status for order FMB-'+o.id+'" style="border:1px solid #d5d9d9;background:#f0f2f2;border-radius:6px;padding:7px">'+
+  (/UPI/.test(o.payment)&&o.status!=="Delivered"&&o.status!=="Cancelled"?upiAnchor(o.total,"FMB Order "+orderNo(o.id),orderNo(o.id).replace("-",""),"Pay "+inr(o.total)+" via UPI",true):"")+
+  '<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-top:10px">Update status <select data-status="'+o.id+'" aria-label="Status for order '+orderNo(o.id)+'" style="border:1px solid #d5d9d9;background:#f0f2f2;border-radius:6px;padding:7px">'+
   ["Placed","Preparing","Out for Delivery","Delivered","Cancelled"].map(function(s){return '<option'+(o.status===s?" selected":"")+">"+s+"</option>"}).join("")+"</select></label></div></article>";
  }).join("");
  return head+"</main>";
@@ -513,6 +520,7 @@ function managerHTML(title,subtitle){
  }).join("")+"</div></main>";
 }
 function render(){
+ if(!state.owner&&(state.view==="listing"||state.view==="manager"))state.view="home";
  syncHeader();
  if(state.view==="home")app.innerHTML=homeHTML();
  else if(state.view==="wishlist")app.innerHTML=wishlistHTML();
@@ -523,7 +531,7 @@ function render(){
  var hd=document.getElementById("heroDeals");if(hd)hd.onclick=function(){document.getElementById("deals").scrollIntoView({behavior:"smooth"})};
  var sa=document.getElementById("seeAll");if(sa)sa.onclick=function(){state.query="";state.category="All";document.getElementById("searchInput").value="";render()};
  var ss=document.getElementById("sortSel");if(ss)ss.onchange=function(){state.sort=ss.value;render()};
- app.querySelectorAll("[data-status]").forEach(function(sel){sel.onchange=function(){var o=state.orders.find(function(x){return x.id===Number(sel.getAttribute("data-status"))});if(o){o.status=sel.value;render();toast("Order FMB-"+o.id+" — "+sel.value)}}});
+ app.querySelectorAll("[data-status]").forEach(function(sel){sel.onchange=function(){var o=state.orders.find(function(x){return x.id===Number(sel.getAttribute("data-status"))});if(o){o.status=sel.value;render();toast("Order "+orderNo(o.id)+" — "+sel.value)}}});
  var mf=document.getElementById("mgrForm");
  if(mf)mf.onsubmit=function(ev){
   ev.preventDefault();var f=new FormData(mf);
@@ -646,7 +654,7 @@ function openCheckout(){
    total:sub+del,status:"Placed",createdAt:new Date().toISOString()};
   items.forEach(function(x){x.product.stock=Math.max(0,x.product.stock-x.qty)});
   state.orders.unshift(order);state.placed=order;state.cart={};
-  closeOverlay();setView("orders");toast("Order placed — #FMB-"+order.id);
+  closeOverlay();setView("orders");toast("Order placed — #"+orderNo(order.id));
  };
 }
 function openAccount(){
@@ -654,23 +662,23 @@ function openAccount(){
  overlay.innerHTML='<div class="modalwrap" role="dialog" aria-label="Your account"><button class="scrim" id="scrim" aria-label="Close account"></button>'+
  '<div class="modal" style="max-width:440px"><button class="x" id="closeX" aria-label="Close">✕</button>'+
  '<p style="font-size:20px;font-weight:700;margin:0">fmb<span style="color:#f08804">.shop</span></p>'+
- '<h2 style="margin:8px 0 0;font-size:26px;font-weight:500">'+(state.profile?"Hello, "+esc(state.profile.name.split(" ")[0]):"Sign in")+"</h2>"+
+ '<h2 style="margin:8px 0 0;font-size:26px;font-weight:500">'+(state.profile?"Hello, "+esc(state.profile.name.split(" ")[0]):"Your details")+"</h2>"+
  (state.owner?'<span class="ownerbadge">FMB Shop Owner account</span>':'')+
  '<form id="accountForm"><label class="field">Your name<input name="name" aria-label="Account name" value="'+esc(prof.name)+'" placeholder="Full name" autocomplete="name"></label>'+
  '<label class="field">Mobile phone number<input name="phone" aria-label="Account phone number" value="'+esc(prof.phone)+'" placeholder="98XXXXXXXX" inputmode="tel" autocomplete="tel"></label>'+
  '<label class="field">Delivery address (saved for checkout)<textarea name="address" aria-label="Saved delivery address" rows="2" placeholder="House, road, landmark, Silchar PIN" autocomplete="street-address">'+esc(prof.address)+"</textarea></label>"+
- '<div id="accountError"></div><button class="btn full" type="submit">'+(state.profile?"Save account details":"Sign in")+"</button>"+
+ '<div id="accountError"></div><button class="btn full" type="submit">Save details for checkout</button>'+
  '<p class="muted" style="text-align:center;font-size:12px">Your name, phone and address are used for faster checkout.</p></form>'+
  '<div class="acctgrid">'+
- '<button data-ago="orders"><b>Your Orders</b><small>Track &amp; manage</small></button>'+
+ (state.owner?'<button data-ago="orders"><b>Customer Orders</b><small>Owner only · serial numbers</small></button>':"")+
  '<button data-ago="wishlist"><b>Your Wishlist</b><small>'+state.wishlist.length+' saved items</small></button>'+
  (state.owner?'<button data-ago="listing"><b>Sell on FMB</b><small>Add a new listing</small></button><button data-ago="manager"><b>Shop Manager</b><small>Prices, stock, orders</small></button>':'')+'</div>'+
- (state.profile?'<button class="pillbtn" id="signOut" style="width:100%;margin-top:20px;padding:11px">Sign out</button>':"")+
+ (state.profile?'<button class="pillbtn" id="signOut" style="width:100%;margin-top:20px;padding:11px">Clear my details</button>':"")+
  "</div></div>";
  document.getElementById("scrim").onclick=closeOverlay;
  document.getElementById("closeX").onclick=closeOverlay;
  overlay.querySelectorAll("[data-ago]").forEach(function(b){b.onclick=function(){closeOverlay();setView(b.getAttribute("data-ago"))}});
- var so=document.getElementById("signOut");if(so)so.onclick=function(){state.profile=null;closeOverlay();render();toast("Signed out")};
+ var so=document.getElementById("signOut");if(so)so.onclick=function(){state.profile=null;closeOverlay();render();toast("Details cleared")};
  document.getElementById("accountForm").onsubmit=function(ev){
   ev.preventDefault();var f=new FormData(ev.target);
   var name=String(f.get("name")||"").trim(),phone=String(f.get("phone")||"").trim(),address=String(f.get("address")||"").trim();
@@ -683,7 +691,7 @@ document.getElementById("year").textContent=new Date().getFullYear();
 var logoTaps=0,logoTapTimer=null;
 document.getElementById("logoBtn").onclick=function(){
  logoTaps++;clearTimeout(logoTapTimer);logoTapTimer=setTimeout(function(){logoTaps=0},2500);
- if(logoTaps>=5){logoTaps=0;state.owner=!state.owner;if(!state.owner&&(state.view==="listing"||state.view==="manager"))state.view="home";render();toast(state.owner?"Owner mode ON — Sell + Shop Manager only on your phone":"Owner mode OFF — customer view");return}
+ if(logoTaps>=5){logoTaps=0;state.owner=!state.owner;if(!state.owner&&(state.view==="listing"||state.view==="manager"||state.view==="orders"))state.view="home";render();toast(state.owner?"Owner mode ON — Customer Orders + Sell + Manager only on your phone":"Owner mode OFF — customer view");return}
  state.view="home";state.category="All";state.query="";document.getElementById("searchInput").value="";render();window.scrollTo({top:0,behavior:"smooth"})};
 document.getElementById("searchInput").addEventListener("input",function(e){state.query=e.target.value;if(state.view!=="home")state.view="home";render()});
 document.getElementById("searchCat").addEventListener("change",function(e){state.category=e.target.value;state.view="home";render()});
