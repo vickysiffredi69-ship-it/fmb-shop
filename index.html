@@ -281,7 +281,6 @@ footer{margin-top:24px}
         <button data-go="wishlist">Your Wishlist</button>
         <button id="footCart">Your Cart</button>
         <button id="footAccount">Sign In</button>
-        <button data-go="listing">Sell on FMB — Add Listing</button>
       </div>
       <div><h3>Delivery</h3><p>Same-day in Silchar</p><p>Free over ₹499</p><p>Cash / UPI on delivery</p></div>
     </div>
@@ -321,7 +320,7 @@ var products=[
  {id:10,name:"Kucho Nimki — Crispy Tea Snack",category:"Snacks",description:"Crunchy diamond nimki with kalonji. The perfect chai-time namkeen.",price:110,mrp:140,unit:"400 g pack",rating:4.5,reviews:743,stock:100,badge:"",imageKey:"nimki"},
  {id:11,name:"FMB Special Mithai Box — Assorted",category:"Gift Boxes",description:"A hand-picked assortment of FMB's best mithai in a gift-ready box. For festivals, guests and gifting.",price:549,mrp:699,unit:"1 kg gift box",rating:4.9,reviews:642,stock:35,badge:"FMB Choice",imageKey:"hero"}
 ];
-var state={view:"home",query:"",category:"All",sort:"featured",cart:{},wishlist:[],orders:[],placed:null,profile:null,nextId:12,nextOrder:1,confirmDelete:null,mgrMsg:"",editId:null};
+var state={owner:false,view:"home",query:"",category:"All",sort:"featured",cart:{},wishlist:[],orders:[],placed:null,profile:null,nextId:12,nextOrder:1,confirmDelete:null,mgrMsg:"",editId:null};
 var app=document.getElementById("app"),overlay=document.getElementById("overlay");
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function inr(n){return "₹"+Number(n).toLocaleString("en-IN")}
@@ -370,7 +369,7 @@ function syncHeader(){
   '<button data-cat="All"><b>☰ All</b></button><button id="navDeals">Today\'s Deals</button>'+
   categories().slice(1).map(function(c){return '<button data-cat="'+esc(c)+'">'+esc(c)+"</button>"}).join("")+
   '<span class="fresh">Fresh mithai daily · Sonai Road, Silchar</span>'+
-  '<button data-go="listing"><b>Sell on FMB</b></button><button data-go="manager" style="color:#febd69"><b>⚙ Shop Manager</b></button>';
+  (state.owner?'<button data-go="listing"><b>Sell on FMB</b></button><button data-go="manager" style="color:#febd69"><b>⚙ Shop Manager</b></button>':'');
  document.getElementById("footCats").innerHTML=categories().slice(1,5).map(function(c){return '<button data-cat="'+esc(c)+'">'+esc(c)+"</button>"}).join("");
  bindNav();
 }
@@ -445,7 +444,6 @@ function homeHTML(){
  '<div class="deals">'+deals.map(function(p){
    return '<button class="deal" data-open="'+p.id+'" aria-label="View deal '+esc(p.name)+'"><img src="'+img(p)+'" alt="'+esc(p.name)+'" loading="lazy"><span class="off">'+offPct(p)+'% off</span><span class="ltd">Limited time deal</span><span class="price">'+inr(p.price)+' <span class="mrp">M.R.P. '+inr(p.mrp)+'</span></span><span class="dname">'+esc(p.name)+"</span></button>";
  }).join("")+"</div></section>"+
- '<section class="sell"><div><h2>Sell on FMB — add your listing</h2><p>List a new sweet, set price, pack size, photo and stock. It appears in the shop instantly.</p></div><button class="btn" data-go="listing">+ Add Listing</button></section>'+
  '<section id="products"><div class="gridhead"><h2>'+esc(state.category==="All"?"All Sweets & Snacks":state.category)+(state.query.trim()?' <span class="muted" style="font-weight:400">— “'+esc(state.query.trim())+'”</span>':"")+'</h2><span class="muted">'+vis.length+' results</span>'+
  '<label class="sort">Sort by <select id="sortSel" aria-label="Sort products">'+
  [["featured","Featured"],["price-low","Price: Low to High"],["price-high","Price: High to Low"],["rating","Avg. Customer Review"],["discount","Discount"]].map(function(o){return '<option value="'+o[0]+'"'+(state.sort===o[0]?" selected":"")+">"+o[1]+"</option>"}).join("")+
@@ -657,7 +655,7 @@ function openAccount(){
  '<div class="modal" style="max-width:440px"><button class="x" id="closeX" aria-label="Close">✕</button>'+
  '<p style="font-size:20px;font-weight:700;margin:0">fmb<span style="color:#f08804">.shop</span></p>'+
  '<h2 style="margin:8px 0 0;font-size:26px;font-weight:500">'+(state.profile?"Hello, "+esc(state.profile.name.split(" ")[0]):"Sign in")+"</h2>"+
- '<span class="ownerbadge">FMB Shop Owner account</span>'+
+ (state.owner?'<span class="ownerbadge">FMB Shop Owner account</span>':'')+
  '<form id="accountForm"><label class="field">Your name<input name="name" aria-label="Account name" value="'+esc(prof.name)+'" placeholder="Full name" autocomplete="name"></label>'+
  '<label class="field">Mobile phone number<input name="phone" aria-label="Account phone number" value="'+esc(prof.phone)+'" placeholder="98XXXXXXXX" inputmode="tel" autocomplete="tel"></label>'+
  '<label class="field">Delivery address (saved for checkout)<textarea name="address" aria-label="Saved delivery address" rows="2" placeholder="House, road, landmark, Silchar PIN" autocomplete="street-address">'+esc(prof.address)+"</textarea></label>"+
@@ -666,8 +664,7 @@ function openAccount(){
  '<div class="acctgrid">'+
  '<button data-ago="orders"><b>Your Orders</b><small>Track &amp; manage</small></button>'+
  '<button data-ago="wishlist"><b>Your Wishlist</b><small>'+state.wishlist.length+' saved items</small></button>'+
- '<button data-ago="listing"><b>Sell on FMB</b><small>Add a new listing</small></button>'+
- '<button data-ago="manager"><b>Shop Manager</b><small>Prices, stock, orders</small></button></div>'+
+ (state.owner?'<button data-ago="listing"><b>Sell on FMB</b><small>Add a new listing</small></button><button data-ago="manager"><b>Shop Manager</b><small>Prices, stock, orders</small></button>':'')+'</div>'+
  (state.profile?'<button class="pillbtn" id="signOut" style="width:100%;margin-top:20px;padding:11px">Sign out</button>':"")+
  "</div></div>";
  document.getElementById("scrim").onclick=closeOverlay;
@@ -683,7 +680,11 @@ function openAccount(){
  };
 }
 document.getElementById("year").textContent=new Date().getFullYear();
-document.getElementById("logoBtn").onclick=function(){state.view="home";state.category="All";state.query="";document.getElementById("searchInput").value="";render();window.scrollTo({top:0,behavior:"smooth"})};
+var logoTaps=0,logoTapTimer=null;
+document.getElementById("logoBtn").onclick=function(){
+ logoTaps++;clearTimeout(logoTapTimer);logoTapTimer=setTimeout(function(){logoTaps=0},2500);
+ if(logoTaps>=5){logoTaps=0;state.owner=!state.owner;if(!state.owner&&(state.view==="listing"||state.view==="manager"))state.view="home";render();toast(state.owner?"Owner mode ON — Sell + Shop Manager only on your phone":"Owner mode OFF — customer view");return}
+ state.view="home";state.category="All";state.query="";document.getElementById("searchInput").value="";render();window.scrollTo({top:0,behavior:"smooth"})};
 document.getElementById("searchInput").addEventListener("input",function(e){state.query=e.target.value;if(state.view!=="home")state.view="home";render()});
 document.getElementById("searchCat").addEventListener("change",function(e){state.category=e.target.value;state.view="home";render()});
 document.getElementById("searchForm").onsubmit=function(e){e.preventDefault();state.view="home";render();setTimeout(function(){var el=document.getElementById("products");if(el)el.scrollIntoView({behavior:"smooth"})},30)};
