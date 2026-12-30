@@ -1,0 +1,30 @@
+{
+  "name": "FMB.shop \u2014 Faridpur Mishtanna Bhandar",
+  "short_name": "FMB.shop",
+  "description": "Fresh Bengali sweets from Faridpur Mishtanna Bhandar, Sonai Road, Silchar.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#131921",
+  "theme_color": "#131921",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
